@@ -1,0 +1,30 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Laravel\Fortify\Features;
+
+
+require __DIR__.'/api.php';
+
+Route::get('/', function () {
+    //return Inertia::render('welcome', [
+    return Inertia::render('index', [
+        'canRegister' => Features::enabled(Features::registration()),
+    ]);
+})->name('home');
+
+Route::get('/test', function () {
+    //return Inertia::render('welcome', [
+    return Inertia::render('test', [
+        'canRegister' => Features::enabled(Features::registration()),
+    ]);
+})->name('test');
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('dashboard', function () {
+        return Inertia::render('dashboard');
+    })->name('dashboard');
+});
+
+require __DIR__.'/settings.php';
