@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-@import "tw-animate-css";
+@import 'tw-animate-css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -139,5 +139,29 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+
+    /* custom font style here */
+    .pixel-title {
+        font-family: 'Press Start 2P', cursive;
+        font-size: 24px;
+    }
+
+    .pixel-body {
+        font-family: 'Pixelify Sans', sans-serif;
+        font-optical-sizing: auto;
+        font-weight: <weight>;
+        font-style: normal;
+    }
+
+    /* Custom utility for the glowing hover effect */
+    .nav-link-glow:hover {
+        /* Sets the color and thickness of the underline */
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-decoration-color: #fbbf24; /* Tailwind yellow-400 */
+
+        /* Adds a subtle text shadow for the glow effect */
+        text-shadow: 0 0 5px rgba(251, 191, 36, 0.8);
     }
 }
