@@ -176,7 +176,7 @@ export default function Welcome({
                                         {canRegister && (
                                             <Link
                                                 href={register()}
-                                                className="mx-auto mt-4 block transform rounded-xl border-4 border-yellow-300 bg-gradient-to-r from-[#4f13d1] to-transparent px-6 py-2.5 text-center text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] hover:from-red-700 hover:to-purple-700"
+                                                className="mx-auto mt-4 block transform rounded-xl border-4 border-transparent bg-[#fc6938] px-6 py-2.5 text-center text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] hover:border-white"
                                             >
                                                 Connect Wallet
                                             </Link>
