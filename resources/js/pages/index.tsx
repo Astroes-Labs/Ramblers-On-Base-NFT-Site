@@ -74,7 +74,7 @@ export default function Welcome({
                                     <path d="M110.256 41.6337C108.061 38.1275 104.945 35.3731 100.905 33.3681C96.8667 31.3647 92.8016 30.3618 88.7131 30.3618C83.4247 30.3618 78.5885 31.3389 74.201 33.2923C69.8111 35.2456 66.0474 37.928 62.9059 41.3333C59.7643 44.7401 57.3198 48.6726 55.5754 53.1293C53.8287 57.589 52.9572 62.274 52.9572 67.1813C52.9572 72.1925 53.8287 76.8995 55.5754 81.3069C57.3191 85.7173 59.7636 89.6241 62.9059 93.0293C66.0474 96.4361 69.8119 99.1155 74.201 101.069C78.5885 103.022 83.4247 103.999 88.7131 103.999C92.8016 103.999 96.8667 102.997 100.905 100.994C104.945 98.9911 108.061 96.2359 110.256 92.7282V102.195H126.563V32.1642H110.256V41.6337Z" />
                                 </svg>
                                 <span className="pixel-body text-2xl font-bold text-white">
-                                    The Ramblers
+                                     {import.meta.env.VITE_APP_NAME}
                                 </span>
                             </Link>
 
@@ -224,7 +224,7 @@ export default function Welcome({
 
                 {/* Optional: Footer */}
                 <footer className="py-8 text-center text-sm text-gray-500">
-                    <p>© 2025 YourApp. Built for the stars.</p>
+                    <p>© 2025  {import.meta.env.VITE_APP_NAME}. Built for the stars.</p>
                 </footer>
             </div>
         </>
