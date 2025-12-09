@@ -54,9 +54,10 @@ export default function Welcome({
             <Head title="Welcome" />
             <StarrySpaceBackground />
 
-            <div className="relative z-10 flex min-h-screen flex-col">
-                {/* Navbar */}
-                <nav className="bg-transaparent/50 border-b border-white/10 backdrop-blur-xl">
+            {/* FIXED: Added pt-16 to push content below the fixed navbar */}
+            <div className="relative z-10 flex min-h-screen flex-col pt-16">
+                {/* Navbar (FIXED: Added fixed, top-0, z-20, w-full) */}
+                <nav className="bg-transaparent/50 fixed top-0 z-20 w-full border-b border-white/10 backdrop-blur-xl">
                     <div className="mx-auto max-w-full px-1 sm:px-2 lg:px-4 xl:max-w-screen-2xl">
                         <div className="flex h-16 items-center justify-between">
                             {/* Logo */}
@@ -77,7 +78,7 @@ export default function Welcome({
                                 </span>
                             </Link>
 
-                            {/* Auth Links & Mobile Toggle (FIXED: combined structural div) */}
+                            {/* Auth Links & Mobile Toggle */}
                             <div className="flex items-center space-x-6">
                                 {auth.user ? (
                                     <Link
@@ -88,20 +89,21 @@ export default function Welcome({
                                     </Link>
                                 ) : (
                                     <>
-                                        {/* Desktop Links (Show only on sm and up) */}
+                                        {/* Desktop Links */}
                                         <div className="hidden items-center space-x-6 sm:flex">
                                             {navLinks}
                                             {canRegister && (
                                                 <Link
                                                     href={register()}
-                                                    className="transform rounded-full bg-gradient-to-r from-red-600 to-purple-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:scale-105 hover:from-red-700 hover:to-purple-700"
+
+                                                    className="transform rounded-xl border-4 border-transparent bg-[#fc6938] px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:scale-105 hover:border-white"
                                                 >
                                                     Connect Wallet
                                                 </Link>
                                             )}
                                         </div>
 
-                                        {/* Mobile Menu Button (Show only on mobile) */}
+                                        {/* Mobile Menu Button */}
                                         <div className="sm:hidden">
                                             <button
                                                 onClick={toggleMenu}
@@ -154,17 +156,12 @@ export default function Welcome({
                         </div>
                     </div>
 
-                    {/* Mobile Menu Dropdown (Conditionally Rendered) */}
-                    {/* Mobile Menu Dropdown (Conditionally Rendered) */}
+                    {/* Mobile Menu Dropdown (FIXED: Added absolute, inset-x-0, top-16, and background) */}
                     {isMenuOpen && (
                         <div
-                            className="border-t border-white/10 sm:hidden"
+                            className="absolute inset-x-0 top-16 border-t border-white/10 bg-[#0a001f] backdrop-blur-xl sm:hidden"
                             id="mobile-menu"
                         >
-                            {/*
-            Change items-start to items-center to center the links horizontally.
-            We also remove px-2 since the links already have padding for a cleaner look.
-        */}
                             <div className="flex w-full flex-col items-center space-y-2 py-3">
                                 {auth.user ? (
                                     <Link
@@ -179,11 +176,12 @@ export default function Welcome({
                                         {canRegister && (
                                             <Link
                                                 href={register()}
-                                                // Added mx-auto to ensure the button container is centered if needed
-                                                className="mx-auto mt-4 block transform rounded-full bg-gradient-to-r from-red-600 to-purple-600 px-6 py-2.5 text-center text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] hover:from-red-700 hover:to-purple-700"
+                                                className="mx-auto mt-4 block transform rounded-xl border-4 border-yellow-300 bg-gradient-to-r from-[#4f13d1] to-transparent px-6 py-2.5 text-center text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] hover:from-red-700 hover:to-purple-700"
                                             >
                                                 Connect Wallet
                                             </Link>
+
+                                            
                                         )}
                                     </>
                                 )}
@@ -196,7 +194,6 @@ export default function Welcome({
                 <main className="bg-space-pattern flex min-h-screen flex-col items-center justify-center p-4">
                     {/* 1. Main Title and Subtitle */}
                     <div className="mb-12 text-center">
-                        {/* The main pixel title (FIXED: responsive sizing) */}
                         <h2 className="pixel-title pixel-shadow-effect bg-gradient-to-b from-blue-400 to-purple-500 bg-clip-text text-4xl font-bold text-transparent md:text-5xl">
                             THE
                             <span className="block text-5xl sm:text-7xl md:text-8xl">
@@ -204,7 +201,7 @@ export default function Welcome({
                             </span>
                         </h2>
 
-                        {/* Subtitle/Slogan (FIXED: responsive sizing) */}
+                        {/* Subtitle/Slogan */}
                         <p className="mt-6 text-base tracking-wider text-yellow-300 sm:text-xl md:text-[28px]">
                             Wandering the Cosmos. Sharing the Love. From
                             Kepler-90c to Earth.
@@ -214,12 +211,12 @@ export default function Welcome({
                     {/* 2. Buttons Area */}
                     <div className="flex flex-col space-y-6 sm:flex-row sm:space-y-0 sm:space-x-8">
                         {/* Button 1 (Blue/Yellow - Whitelist) */}
-                        <button className="rounded-xl border-4 border-yellow-300 bg-blue-600 px-8 py-4 font-bold text-white shadow-xl transition hover:scale-105">
+                        <button className="rounded-xl border-4 border-yellow-300 bg-[#4f13d1] px-8 py-4 font-bold text-white shadow-xl transition hover:scale-105 cursor-pointer">
                             APPLY FOR WHITELIST
                         </button>
 
                         {/* Button 2 (Orange/Green - Collaborations) */}
-                        <button className="rounded-xl border-4 border-green-500 bg-orange-600 px-8 py-4 font-bold text-white shadow-xl transition hover:scale-105">
+                        <button className="rounded-xl border-4 secondary-border bg-transparent px-8 py-4 font-bold text-white shadow-xl transition hover:scale-105 cursor-pointer">
                             APPLY FOR COLLABORATIONS
                         </button>
                     </div>

@@ -164,4 +164,17 @@
         /* Adds a subtle text shadow for the glow effect */
         text-shadow: 0 0 5px rgba(251, 191, 36, 0.8);
     }
+
+    .primary-btn {
+        background-color: #fc6938;
+    }
+
+    .secondary-btn {
+        background-color: #4f13d1;
+    }   
+
+    .secondary-border {
+        border-color: #4f13d1;
+    }
+
 }
