@@ -21,6 +21,10 @@ Route::get('/test', function () {
     ]);
 })->name('test');
 
+Route::get('/rambler-quest', function () {
+    return Inertia::render('RamblerQuest'); 
+})->name('rambler.quest'); // <<< The route name is essential
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
