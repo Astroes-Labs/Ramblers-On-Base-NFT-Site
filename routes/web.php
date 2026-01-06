@@ -28,8 +28,14 @@ Route::get('/rambler-quest', function () {
     return Inertia::render('RamblerQuest'); 
 })->name('rambler.quest'); // <<< The route name is essential
 
-Route::post('/api/spin/check', [SpinController::class, 'check']);
-Route::post('/api/spin/submit', [SpinController::class, 'submit']);
+
+
+
+    Route::post('/spin/check', [SpinController::class, 'spin'])->name('spin.spin');
+    Route::post('/spin/submit', [SpinController::class, 'submitWallet'])->name('spin.submit');
+    
+
+
 
 //End Apply for Whitelist Route
 
