@@ -31,9 +31,6 @@ Route::get('/rambler-quest', function () {
 Route::post('/api/spin/check', [SpinController::class, 'check']);
 Route::post('/api/spin/submit', [SpinController::class, 'submit']);
 
-Route::get('/rambler.quest', function () {
-    return Inertia::render('RamblerQuest');
-});
 //End Apply for Whitelist Route
 
 Route::middleware(['auth', 'verified'])->group(function () {
