@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SpinController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
@@ -21,9 +22,19 @@ Route::get('/test', function () {
     ]);
 })->name('test');
 
+
+//Start Apply for Whitelist Route
 Route::get('/rambler-quest', function () {
     return Inertia::render('RamblerQuest'); 
 })->name('rambler.quest'); // <<< The route name is essential
+
+Route::post('/api/spin/check', [SpinController::class, 'check']);
+Route::post('/api/spin/submit', [SpinController::class, 'submit']);
+
+Route::get('/rambler.quest', function () {
+    return Inertia::render('RamblerQuest');
+});
+//End Apply for Whitelist Route
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {

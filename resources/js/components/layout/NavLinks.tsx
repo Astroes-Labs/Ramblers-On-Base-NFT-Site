@@ -6,7 +6,7 @@ import { Link } from '@inertiajs/react';
 
 export default function NavLinks() {
     const navClasses =
-        'nav-link-glow text-xl text-yellow-300 transition hover:text-white space-x-8 ';
+        'nav-link-glow pixel-title text-yellow-300 transition hover:text-white text-xs ';
 
     return (
         <>
@@ -27,6 +27,12 @@ export default function NavLinks() {
                 className={navClasses}
             >
                 Trait Store
+            </Link>
+            <Link
+                href={home()}
+                className={navClasses}
+            >
+                Vibes Vault
             </Link>
             <Link
                 href={home()}

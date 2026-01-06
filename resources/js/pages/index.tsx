@@ -47,7 +47,7 @@ export default function Welcome({
                     <div className="flex flex-col space-y-6 sm:flex-row sm:space-y-0 sm:space-x-8">
                         <Link
                             href={rambler.quest.url()} 
-                            className="cursor-pointer rounded-xl border-4 border-yellow-300 bg-[#4f13d1] px-8 py-4 font-bold text-white shadow-xl transition hover:scale-105"
+                            className="cursor-pointer rounded-xl border-4 border-yellow-300 bg-[#4f13d1] px-8 py-4 text-xs pixel-title text-center font-bold text-white shadow-xl transition hover:scale-105"
                         >
                             APPLY FOR WHITELIST
                         </Link>
@@ -55,7 +55,7 @@ export default function Welcome({
 
                         <Link
                             href={rambler.quest.url()} 
-                            className="secondary-border cursor-pointer rounded-xl border-4 bg-transparent px-8 py-4 font-bold text-white shadow-xl transition hover:scale-105"
+                            className="secondary-border cursor-pointer rounded-xl border-4 bg-transparent px-8 py-4 text-xs pixel-title font-bold text-white shadow-xl transition hover:scale-105 hover:text-yellow-300"
                         >
                             APPLY FOR COLLABORATIONS
                         </Link>
