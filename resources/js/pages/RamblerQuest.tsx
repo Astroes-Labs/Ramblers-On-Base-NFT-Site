@@ -1,3 +1,4 @@
+// resources/js/pages/RamblerQuest.tsx
 import { Head, router, usePage } from '@inertiajs/react';
 import { AlertCircle, CheckCircle, XCircle } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
@@ -43,6 +44,17 @@ const getFingerprint = () => {
     }
 
     return fp;
+};
+
+const formatRemainingTime = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    let msg = 'Try again in ';
+    if (hours > 0) msg += `${hours} hour${hours !== 1 ? 's' : ''}`;
+    if (hours > 0 && minutes > 0) msg += ' and ';
+    if (minutes > 0) msg += `${minutes} minute${minutes !== 1 ? 's' : ''}`;
+    if (hours === 0 && minutes === 0) msg = 'Try again tomorrow'; // Fallback if <1 min
+    return msg;
 };
 
 /* ---------------- Wallet Modal ---------------- */
@@ -176,17 +188,19 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
         if (!spin) return;
 
         if (!spin.canSpin) {
+            const remainingSeconds = spin.remaining ?? 86400; // 24h fallback
             setPopup({
                 isOpen: true,
                 type: 'error',
                 title: 'Come Back Later',
-                message: `You can spin again in ${Math.ceil(
-                    spin.remaining / 3600,
-                )} hours`,
+                message: formatRemainingTime(remainingSeconds),
             });
             setIsSpinning(false);
             return;
         }
+
+        // Successful spin (canSpin true) - set local last spin time
+        localStorage.setItem('rq_last_spin', Date.now().toString());
 
         if (spin.prize === 'NONE') {
             setPopup({
@@ -199,6 +213,7 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
             return;
         }
 
+        // Won OG or WL
         setPendingResult({
             type: spin.prize,
             message: '',
@@ -233,6 +248,25 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
         setIsSpinning(true);
         setRotation((r) => r + Math.random() * 360 + 1440);
 
+        // Local check first
+        const lastSpinStr = localStorage.getItem('rq_last_spin');
+        if (lastSpinStr) {
+            const lastSpin = parseInt(lastSpinStr, 10);
+            const secondsSinceLast = (Date.now() - lastSpin) / 1000;
+            if (secondsSinceLast < 86400) { // 24 hours
+                const remainingSeconds = 86400 - secondsSinceLast;
+                setPopup({
+                    isOpen: true,
+                    type: 'error',
+                    title: 'Come Back Later',
+                    message: formatRemainingTime(remainingSeconds),
+                });
+                setIsSpinning(false);
+                return;
+            }
+        }
+
+        // Proceed to server check if local passes
         router.post(
             '/spin/check',
             {
@@ -240,7 +274,12 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
                 client_time: new Date().toISOString(),
                 client_tz: new Date().getTimezoneOffset(),
             },
-            { preserveScroll: true, preserveState: true },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                preserveUrl: true,
+                onFinish: () => setIsSpinning(false),
+            },
         );
     };
 
@@ -259,7 +298,11 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
                 type: pendingResult?.type,
                 fingerprint: getFingerprint(),
             },
-            { preserveScroll: true, preserveState: true },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                preserveUrl: true,
+            },
         );
     };
 
@@ -283,10 +326,10 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
                                 className="relative h-64 w-64 cursor-pointer rounded-full bg-gradient-to-r from-purple-600 to-pink-600"
                                 style={{
                                     transform: `rotate(${rotation}deg)`,
-                                    transition: 'transform 2s ease-out',
+                                    transition: isSpinning ? 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)' : 'none',
                                 }}
                             >
-                                <div className="absolute inset-10 flex items-center justify-center rounded-full bg-black text-white">
+                                <div className="absolute inset-10 flex items-center justify-center rounded-full bg-black text-white text-2xl font-bold">
                                     SPIN
                                 </div>
                             </div>
