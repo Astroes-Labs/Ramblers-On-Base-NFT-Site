@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Carbon\Carbon;
 
 class SpinController extends Controller
 {
@@ -17,31 +18,44 @@ class SpinController extends Controller
     public function spin(Request $request)
     {
         $request->validate([
-            'fingerprint' => 'required|string',
+            'fingerprint'  => 'required|string',
+            'client_time'  => 'required|date',
+            'client_tz'    => 'required|integer',
         ]);
 
         $ip = $request->ip();
         $fingerprint = $request->fingerprint;
         $uaHash = sha1($request->userAgent());
 
-        /* ---------- Rate limit ---------- */
-        $key = "spin|{$ip}|{$fingerprint}";
+        /* ---------- Normalize client time to UTC ---------- */
+        $clientTime = Carbon::parse($request->client_time);
+        $clientOffsetMinutes = (int) $request->client_tz;
 
-        if (RateLimiter::tooManyAttempts($key, 5)) {
+        // JS getTimezoneOffset() is minutes behind UTC
+        $clientUtc = $clientTime->copy()->addMinutes($clientOffsetMinutes);
+
+        /* ---------- Rate limiting ---------- */
+        $rateKey = "spin|{$ip}|{$fingerprint}";
+
+        if (RateLimiter::tooManyAttempts($rateKey, 5)) {
             throw ValidationException::withMessages([
                 'spin' => 'Too many attempts. Please slow down.',
             ]);
         }
 
-        RateLimiter::hit($key, 60);
+        RateLimiter::hit($rateKey, 60);
 
-        /* ---------- 24h lock ---------- */
+        /* ---------- Check last spin (UTC only) ---------- */
         $attempt = SpinAttempt::where('ip', $ip)
             ->where('fingerprint', $fingerprint)
             ->first();
 
-        if ($attempt) {
-            $secondsSinceLast = now()->diffInSeconds($attempt->last_spin_at);
+        if ($attempt && $attempt->last_spin_at_utc) {
+            $secondsSinceLast =
+                now('UTC')->diffInSeconds(
+                    Carbon::parse($attempt->last_spin_at_utc),
+                    false
+                );
 
             if ($secondsSinceLast < 86400) {
                 return Inertia::render('RamblerQuest', [
@@ -64,7 +78,7 @@ class SpinController extends Controller
             $prize = 'NONE';
         }
 
-        /* ---------- Save attempt ---------- */
+        /* ---------- Save spin attempt ---------- */
         SpinAttempt::updateOrCreate(
             [
                 'ip' => $ip,
@@ -72,6 +86,14 @@ class SpinController extends Controller
             ],
             [
                 'user_agent_hash' => $uaHash,
+
+                // authoritative value
+                'last_spin_at_utc' => now('UTC'),
+
+                // optional info
+                'client_tz_offset' => $clientOffsetMinutes,
+
+                // optional legacy field
                 'last_spin_at' => now(),
             ]
         );
@@ -120,7 +142,7 @@ class SpinController extends Controller
         return Inertia::render('RamblerQuest', [
             'submit' => [
                 'success' => true,
-                'message' => 'Successfully whitelisted.',
+                'message' => 'Wallet recorded successfully.',
             ],
         ]);
     }

@@ -1,16 +1,11 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { AlertCircle, CheckCircle, XCircle } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import StarrySpaceBackground from '@/components/effects/StarrySpaceBackground';
 import NavBar from '@/components/layout/NavBar';
 
 /* ---------------- Types ---------------- */
-
-interface SpinResult {
-    type: 'OG' | 'WL';
-    message: string;
-}
 
 interface PopupState {
     isOpen: boolean;
@@ -19,18 +14,16 @@ interface PopupState {
     message: string;
 }
 
+interface SpinResult {
+    type: 'OG' | 'WL';
+    message: string;
+}
+
 interface RamblerQuestProps {
     canRegister: boolean;
 }
 
-/* ---------------- Wallet Modal ---------------- */
-
-interface WalletInputModalProps {
-    walletInput: string;
-    setWalletInput: (wallet: string) => void;
-    handleWalletSubmit: () => void;
-    onCancel: () => void;
-}
+/* ---------------- Utils ---------------- */
 
 const getFingerprint = () => {
     let fp = localStorage.getItem('rq_fp');
@@ -43,9 +36,7 @@ const getFingerprint = () => {
             'x' +
             screen.height +
             '|' +
-            Intl.DateTimeFormat().resolvedOptions().timeZone +
-            '|' +
-            Math.random().toString(36).substring(2);
+            Intl.DateTimeFormat().resolvedOptions().timeZone;
 
         fp = btoa(fp);
         localStorage.setItem('rq_fp', fp);
@@ -54,38 +45,60 @@ const getFingerprint = () => {
     return fp;
 };
 
+/* ---------------- Wallet Modal ---------------- */
+
+interface WalletInputModalProps {
+    wallet: string;
+    setWallet: (v: string) => void;
+    onSubmit: () => void;
+    onCancel: () => void;
+    error?: string;
+    prize: 'OG' | 'WL';
+}
+
 const WalletInputModal: React.FC<WalletInputModalProps> = ({
-    walletInput,
-    setWalletInput,
-    handleWalletSubmit,
+    wallet,
+    setWallet,
+    onSubmit,
     onCancel,
+    error,
+    prize,
 }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-        <div className="w-full max-w-sm rounded-lg border border-purple-500/30 bg-gray-900 p-6">
-            <h3 className="mb-4 text-xl font-bold text-white">
-                Enter Your Wallet Address
-            </h3>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="w-full max-w-sm rounded-xl border border-purple-500/30 bg-gray-900 p-6">
+            <div className="mb-4 text-center">
+                <CheckCircle className="mx-auto mb-2 h-10 w-10 text-green-500" />
+                <h3 className="text-xl font-bold text-white">
+                    {prize === 'OG'
+                        ? 'OG Spot Secured'
+                        : 'You’re Whitelisted'}
+                </h3>
+                <p className="mt-1 text-sm text-gray-300">
+                    Enter your wallet to confirm
+                </p>
+            </div>
 
             <input
-                type="text"
-                value={walletInput}
-                onChange={(e) => setWalletInput(e.target.value)}
+                value={wallet}
+                onChange={(e) => setWallet(e.target.value)}
                 placeholder="0x..."
-                className="mb-4 w-full rounded-lg border border-purple-500/30 bg-gray-800 px-4 py-2 text-white focus:border-purple-500 focus:outline-none"
+                className="w-full rounded-lg border border-purple-500/30 bg-gray-800 px-4 py-2 text-white focus:outline-none"
             />
 
-            <div className="flex gap-3">
+            {error && (
+                <p className="mt-2 text-sm text-red-500">{error}</p>
+            )}
+
+            <div className="mt-4 flex gap-3">
                 <button
                     onClick={onCancel}
-                    className="flex-1 rounded-lg bg-gray-700 px-4 py-2 text-white hover:bg-gray-600"
+                    className="flex-1 rounded-lg bg-gray-700 py-2 text-white"
                 >
                     Cancel
                 </button>
-
                 <button
-                    onClick={handleWalletSubmit}
-                    disabled={!walletInput}
-                    className="flex-1 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 px-4 py-2 text-white disabled:opacity-50"
+                    onClick={onSubmit}
+                    className="flex-1 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 py-2 text-white"
                 >
                     Submit
                 </button>
@@ -96,40 +109,35 @@ const WalletInputModal: React.FC<WalletInputModalProps> = ({
 
 /* ---------------- Status Popup ---------------- */
 
-interface StatusPopupProps {
+const StatusPopup: React.FC<{
     popup: PopupState;
     onClose: () => void;
-}
-
-const StatusPopup: React.FC<StatusPopupProps> = ({ popup, onClose }) => {
+}> = ({ popup, onClose }) => {
     if (!popup.isOpen) return null;
 
     const Icon =
         popup.type === 'success'
             ? CheckCircle
             : popup.type === 'error'
-              ? XCircle
-              : AlertCircle;
+            ? XCircle
+            : AlertCircle;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="w-full max-w-sm rounded-lg border border-purple-500/30 bg-gray-900 p-6 text-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+            <div className="w-full max-w-sm rounded-xl border border-purple-500/30 bg-gray-900 p-6 text-center">
                 <Icon
                     className={`mx-auto mb-4 h-12 w-12 ${
                         popup.type === 'success'
                             ? 'text-green-500'
                             : popup.type === 'error'
-                              ? 'text-red-500'
-                              : 'text-yellow-500'
+                            ? 'text-red-500'
+                            : 'text-yellow-500'
                     }`}
                 />
-
                 <h3 className="mb-2 text-xl font-bold text-white">
                     {popup.title}
                 </h3>
-
                 <p className="mb-6 text-gray-300">{popup.message}</p>
-
                 <button
                     onClick={onClose}
                     className="w-full rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 py-2 text-white"
@@ -141,11 +149,13 @@ const StatusPopup: React.FC<StatusPopupProps> = ({ popup, onClose }) => {
     );
 };
 
-/* ---------------- Main Page ---------------- */
+/* ---------------- Page ---------------- */
 
 export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
-    const [isSpinning, setIsSpinning] = useState(false);
+    const { spin, submit } = usePage().props as any;
+
     const [rotation, setRotation] = useState(0);
+    const [isSpinning, setIsSpinning] = useState(false);
 
     const [popup, setPopup] = useState<PopupState>({
         isOpen: false,
@@ -154,97 +164,102 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
         message: '',
     });
 
-    const [showWalletInput, setShowWalletInput] = useState(false);
-    const [walletInput, setWalletInput] = useState('');
-    const [pendingResult, setPendingResult] = useState<SpinResult | null>(null);
+    const [wallet, setWallet] = useState('');
+    const [walletError, setWalletError] = useState('');
+    const [pendingResult, setPendingResult] = useState<SpinResult | null>(
+        null,
+    );
 
-    /* --------- Spin Logic --------- */
+    /* ---------- React to spin result ---------- */
+
+    useEffect(() => {
+        if (!spin) return;
+
+        if (!spin.canSpin) {
+            setPopup({
+                isOpen: true,
+                type: 'error',
+                title: 'Come Back Later',
+                message: `You can spin again in ${Math.ceil(
+                    spin.remaining / 3600,
+                )} hours`,
+            });
+            setIsSpinning(false);
+            return;
+        }
+
+        if (spin.prize === 'NONE') {
+            setPopup({
+                isOpen: true,
+                type: 'info',
+                title: 'No Win This Time',
+                message: 'No reward on this spin. Try again tomorrow.',
+            });
+            setIsSpinning(false);
+            return;
+        }
+
+        setPendingResult({
+            type: spin.prize,
+            message: '',
+        });
+
+        setIsSpinning(false);
+    }, [spin]);
+
+    /* ---------- React to submit result ---------- */
+
+    useEffect(() => {
+        if (!submit) return;
+
+        setPopup({
+            isOpen: true,
+            type: submit.success ? 'success' : 'error',
+            title: submit.success ? 'Success' : 'Notice',
+            message: submit.message,
+        });
+
+        if (submit.success) {
+            setPendingResult(null);
+            setWallet('');
+        }
+    }, [submit]);
+
+    /* ---------- Actions ---------- */
 
     const handleSpin = () => {
         if (isSpinning) return;
 
         setIsSpinning(true);
+        setRotation((r) => r + Math.random() * 360 + 1440);
 
-        const spinDegrees = Math.random() * 360 + 1440;
-        setRotation((prev) => prev + spinDegrees);
-
-        setTimeout(() => {
-            router.post(
-                '/spin/check',
-                {
-                    fingerprint: getFingerprint(),
-                },
-                {
-                    preserveScroll: true,
-                    onSuccess: (page: any) => {
-                        const data = page.props.spin;
-
-                        if (!data.canSpin) {
-                            setPopup({
-                                isOpen: true,
-                                type: 'error',
-                                title: 'Try Again Later',
-                                message: `You can spin again in ${data.timeRemaining}.`,
-                            });
-                            setIsSpinning(false);
-                            return;
-                        }
-
-                        setPendingResult(data.result);
-                        setShowWalletInput(true);
-                        setIsSpinning(false);
-                    },
-                    onError: () => {
-                        setPopup({
-                            isOpen: true,
-                            type: 'error',
-                            title: 'Error',
-                            message: 'Something went wrong. Please try again.',
-                        });
-                        setIsSpinning(false);
-                    },
-                },
-            );
-        }, 2000);
+        router.post(
+            '/spin/check',
+            {
+                fingerprint: getFingerprint(),
+                client_time: new Date().toISOString(),
+                client_tz: new Date().getTimezoneOffset(),
+            },
+            { preserveScroll: true, preserveState: true },
+        );
     };
 
-    /* --------- Wallet Submit --------- */
-
     const handleWalletSubmit = () => {
-        if (!walletInput || !pendingResult) return;
+        if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
+            setWalletError('Enter a valid Ethereum address');
+            return;
+        }
+
+        setWalletError('');
 
         router.post(
             '/spin/submit',
             {
-                wallet: walletInput,
-                type: pendingResult.type,
+                wallet,
+                type: pendingResult?.type,
                 fingerprint: getFingerprint(),
             },
-            {
-                preserveScroll: true,
-                onSuccess: (page: any) => {
-                    const data = page.props.submit;
-
-                    setPopup({
-                        isOpen: true,
-                        type: data.success ? 'success' : 'error',
-                        title: data.success ? 'Success' : 'Notice',
-                        message: data.message,
-                    });
-
-                    setShowWalletInput(false);
-                    setWalletInput('');
-                    setPendingResult(null);
-                },
-                onError: () => {
-                    setPopup({
-                        isOpen: true,
-                        type: 'error',
-                        title: 'Error',
-                        message: 'Failed to submit wallet.',
-                    });
-                },
-            },
+            { preserveScroll: true, preserveState: true },
         );
     };
 
@@ -257,21 +272,19 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
                 <NavBar canRegister={canRegister} />
 
                 <div className="flex min-h-[calc(100vh-80px)] items-center justify-center p-4">
-                    <div className="w-full max-w-md rounded-2xl border border-purple-500/20 bg-black/40 p-12 backdrop-blur">
+                    <div className="w-full max-w-md rounded-2xl border border-purple-500/20 bg-black/40 p-10 backdrop-blur">
                         <h2 className="mb-8 text-center text-3xl font-bold text-white">
                             Spin the Wheel
                         </h2>
 
                         <div className="mb-8 flex justify-center">
                             <div
-                                className="relative h-64 w-64 cursor-pointer rounded-full bg-gradient-to-r from-purple-600 to-pink-600 transition-transform"
+                                onClick={handleSpin}
+                                className="relative h-64 w-64 cursor-pointer rounded-full bg-gradient-to-r from-purple-600 to-pink-600"
                                 style={{
                                     transform: `rotate(${rotation}deg)`,
-                                    transitionDuration: isSpinning
-                                        ? '2s'
-                                        : '0s',
+                                    transition: 'transform 2s ease-out',
                                 }}
-                                onClick={handleSpin}
                             >
                                 <div className="absolute inset-10 flex items-center justify-center rounded-full bg-black text-white">
                                     SPIN
@@ -286,26 +299,30 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
                         >
                             {isSpinning ? 'Spinning...' : 'Click to Spin'}
                         </button>
-                        
+
                         <p className="mt-4 text-center text-sm text-purple-300">
-                            5% chance to win OG Free Mint • Spin once per day
+                            Spin once daily. OG spots are rare. WL still wins.
                         </p>
                     </div>
                 </div>
             </div>
 
-            {showWalletInput && (
+            {pendingResult && (
                 <WalletInputModal
-                    walletInput={walletInput}
-                    setWalletInput={setWalletInput}
-                    handleWalletSubmit={handleWalletSubmit}
-                    onCancel={() => setShowWalletInput(false)}
+                    wallet={wallet}
+                    setWallet={setWallet}
+                    onSubmit={handleWalletSubmit}
+                    onCancel={() => setPendingResult(null)}
+                    error={walletError}
+                    prize={pendingResult.type}
                 />
             )}
 
             <StatusPopup
                 popup={popup}
-                onClose={() => setPopup({ ...popup, isOpen: false })}
+                onClose={() =>
+                    setPopup({ ...popup, isOpen: false })
+                }
             />
         </>
     );
