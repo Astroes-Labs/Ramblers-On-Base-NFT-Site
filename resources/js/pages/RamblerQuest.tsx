@@ -4,9 +4,7 @@ import { AlertCircle, CheckCircle, XCircle } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 
 import StarrySpaceBackground from '@/components/effects/StarrySpaceBackground';
-// import NavBar from '@/components/layout/NavBar';
 import TempNav from '@/components/layout/TempNav';
-
 
 /* ---------------- Types ---------------- */
 
@@ -64,6 +62,8 @@ const formatRemainingTime = (seconds: number): string => {
 interface WalletInputModalProps {
     wallet: string;
     setWallet: (v: string) => void;
+    xUsername: string;
+    setXUsername: (v: string) => void;
     onSubmit: () => void;
     onCancel: () => void;
     error?: string;
@@ -73,6 +73,8 @@ interface WalletInputModalProps {
 const WalletInputModal: React.FC<WalletInputModalProps> = ({
     wallet,
     setWallet,
+    xUsername,
+    setXUsername,
     onSubmit,
     onCancel,
     error,
@@ -96,6 +98,19 @@ const WalletInputModal: React.FC<WalletInputModalProps> = ({
                 placeholder="0x..."
                 className="w-full rounded-lg border border-purple-500/30 bg-gray-800 px-4 py-2 text-white focus:outline-none"
             />
+
+            {/* New field: X Username */}
+            <div className="mt-4">
+                <input
+                    value={xUsername}
+                    onChange={(e) => setXUsername(e.target.value)}
+                    placeholder="@username (optional)"
+                    className="w-full rounded-lg border border-purple-500/30 bg-gray-800 px-4 py-2 text-white focus:outline-none"
+                />
+                <p className="mt-1 text-xs text-gray-400">
+                    Optional — for community updates & announcements
+                </p>
+            </div>
 
             {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
 
@@ -181,6 +196,7 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
     });
 
     const [wallet, setWallet] = useState('');
+    const [xUsername, setXUsername] = useState(''); // ← Added state for X username
     const [walletError, setWalletError] = useState('');
     const [pendingResult, setPendingResult] = useState<SpinResult | null>(null);
 
@@ -258,7 +274,6 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
             return;
         }
 
-        // Won OG or WL — but if already whitelisted, don't open modal
         if (!isWhitelisted) {
             setPendingResult({
                 type: spin.prize,
@@ -283,6 +298,7 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
         if (submit.already_whitelisted) {
             setPendingResult(null);
             setWallet('');
+            setXUsername(''); // ← Clear username too
             setWalletError('');
 
             setPopup({
@@ -304,7 +320,7 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
         if (submit.success) {
             setPendingResult(null);
             setWallet('');
-            // Update local state in case page doesn't reload
+            setXUsername(''); // ← Clear on success
             setIsWhitelisted(true);
         }
     }, [submit]);
@@ -355,12 +371,20 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
             return;
         }
 
+        // Optional: simple username validation (you can make it stricter)
+        const cleanedUsername = xUsername.trim().replace(/^@/, '');
+        if (cleanedUsername && (cleanedUsername.length < 3 || cleanedUsername.length > 50)) {
+            setWalletError('X username must be between 3-50 characters');
+            return;
+        }
+
         setWalletError('');
 
         router.post(
             '/spin/submit',
             {
                 wallet,
+                x_username: cleanedUsername || null,  // ← Send cleaned username (or null if empty)
                 type: pendingResult?.type,
                 fingerprint: getFingerprint(),
             },
@@ -374,14 +398,11 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
 
     return (
         <>
-            <Head title="Rambler Quest fff" />
+            <Head title="Rambler Quest" />
             <StarrySpaceBackground />
 
             <div className="relative z-10 min-h-screen pt-16">
-                {/*<NavBar canRegister={canRegister} /> */}
-                
                 <TempNav canRegister={canRegister} />
-
 
                 <div className="flex min-h-[calc(100vh-80px)] items-center justify-center p-4">
                     <div className="w-full max-w-md rounded-2xl border border-purple-500/20 bg-black/40 p-10 backdrop-blur">
@@ -412,7 +433,6 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
                             </div>
                         )}
 
-                        {/* Normal Spin UI (hidden or dimmed if whitelisted?) — kept visible for fairness */}
                         {!isWhitelisted && (
                             <>
                                 <h2 className="mb-8 text-center text-3xl font-bold text-white">
@@ -450,7 +470,6 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
                             </>
                         )}
 
-                        {/* If whitelisted, show a softer message below banner */}
                         {isWhitelisted && (
                             <p className="mt-6 text-center text-sm text-purple-300">
                                 {/* You can still spin daily for fun, but your spot is already secured. */}
@@ -460,11 +479,12 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
                 </div>
             </div>
 
-            {/* Only show wallet modal if NOT already whitelisted */}
             {pendingResult && !isWhitelisted && (
                 <WalletInputModal
                     wallet={wallet}
                     setWallet={setWallet}
+                    xUsername={xUsername}
+                    setXUsername={setXUsername}
                     onSubmit={handleWalletSubmit}
                     onCancel={() => setPendingResult(null)}
                     error={walletError}

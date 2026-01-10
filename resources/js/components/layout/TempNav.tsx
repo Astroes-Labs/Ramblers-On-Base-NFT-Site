@@ -1,10 +1,7 @@
 import { Link } from '@inertiajs/react';
 
-interface TempNavProps {
-    canRegister: boolean;
-}
 
-export default function TempNav({ canRegister }: TempNavProps) {
+export default function TempNav() {
     return (
         <nav className="fixed top-0 z-20 w-full border-b border-white/10 bg-transparent/50 backdrop-blur-xl">
             <div className="mx-auto max-w-full px-1 sm:px-2 lg:px-4 xl:max-w-screen-2xl">
