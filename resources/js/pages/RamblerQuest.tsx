@@ -88,7 +88,7 @@ const WalletInputModal: React.FC<WalletInputModalProps> = ({
                     {prize === 'OG' ? 'OG Spot Secured' : 'You’re Whitelisted'}
                 </h3>
                 <p className="mt-1 text-sm text-gray-300">
-                    Enter your wallet to confirm
+                    Enter your wallet and X handle to confirm
                 </p>
             </div>
 
@@ -99,16 +99,16 @@ const WalletInputModal: React.FC<WalletInputModalProps> = ({
                 className="w-full rounded-lg border border-purple-500/30 bg-gray-800 px-4 py-2 text-white focus:outline-none"
             />
 
-            {/* New field: X Username */}
+            {/* Required X Username Field */}
             <div className="mt-4">
                 <input
                     value={xUsername}
                     onChange={(e) => setXUsername(e.target.value)}
-                    placeholder="@username (optional)"
+                    placeholder="@username (required)"
                     className="w-full rounded-lg border border-purple-500/30 bg-gray-800 px-4 py-2 text-white focus:outline-none"
                 />
                 <p className="mt-1 text-xs text-gray-400">
-                    Optional — for community updates & announcements
+                    {/* Required — we'll use this for community updates & announcements */}
                 </p>
             </div>
 
@@ -196,7 +196,7 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
     });
 
     const [wallet, setWallet] = useState('');
-    const [xUsername, setXUsername] = useState(''); // ← Added state for X username
+    const [xUsername, setXUsername] = useState('');
     const [walletError, setWalletError] = useState('');
     const [pendingResult, setPendingResult] = useState<SpinResult | null>(null);
 
@@ -298,7 +298,7 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
         if (submit.already_whitelisted) {
             setPendingResult(null);
             setWallet('');
-            setXUsername(''); // ← Clear username too
+            setXUsername('');
             setWalletError('');
 
             setPopup({
@@ -320,7 +320,7 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
         if (submit.success) {
             setPendingResult(null);
             setWallet('');
-            setXUsername(''); // ← Clear on success
+            setXUsername('');
             setIsWhitelisted(true);
         }
     }, [submit]);
@@ -371,10 +371,19 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
             return;
         }
 
-        // Optional: simple username validation (you can make it stricter)
+        // Required X username validation
         const cleanedUsername = xUsername.trim().replace(/^@/, '');
-        if (cleanedUsername && (cleanedUsername.length < 3 || cleanedUsername.length > 50)) {
-            setWalletError('X username must be between 3-50 characters');
+        if (!cleanedUsername) {
+            setWalletError('X username is required');
+            return;
+        }
+        if (cleanedUsername.length < 3 || cleanedUsername.length > 50) {
+            setWalletError('X username must be 3–50 characters');
+            return;
+        }
+        // Optional: stricter validation (only letters, numbers, underscore)
+        if (!/^[a-zA-Z0-9_]+$/.test(cleanedUsername)) {
+            setWalletError('X username can only contain letters, numbers, and underscores');
             return;
         }
 
@@ -384,7 +393,7 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
             '/spin/submit',
             {
                 wallet,
-                x_username: cleanedUsername || null,  // ← Send cleaned username (or null if empty)
+                x_username: cleanedUsername,  // always send cleaned version
                 type: pendingResult?.type,
                 fingerprint: getFingerprint(),
             },

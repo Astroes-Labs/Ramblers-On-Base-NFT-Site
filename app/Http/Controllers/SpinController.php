@@ -116,11 +116,12 @@ class SpinController extends Controller
 
 
         $request->validate([
-            'wallet' => 'required|string|max:255|regex:/^0x[a-fA-F0-9]{40}$/',
-            'x_username' => 'nullable|string|min:3|max:50|regex:/^[a-zA-Z0-9_]+$/', // only alphanumeric + underscore
+            'wallet' => 'required|string|max:255',
+            'x_username' => 'required|string|min:3|max:50|regex:/^[a-zA-Z0-9_]+$/', // required now
             'type' => 'required|in:OG,WL',
             'fingerprint' => 'required|string',
         ]);
+
 
 
 
@@ -142,12 +143,13 @@ class SpinController extends Controller
         }
 
 
+
         WhitelistEntry::create([
             'ip' => $ip,
             'fingerprint' => $fingerprint,
             'wallet' => $request->wallet,
             'type' => $request->type,
-            'x_username' => $request->x_username, // ← NEW column! Add to migration
+            'x_username' => $request->x_username, // guaranteed to exist
         ]);
 
         return Inertia::render('RamblerQuest', [
