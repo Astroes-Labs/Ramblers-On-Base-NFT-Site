@@ -109,6 +109,8 @@ class SpinController extends Controller
     /**
      * Submit wallet after win
      */
+
+
     public function submitWallet(Request $request)
     {
         $request->validate([
@@ -118,23 +120,25 @@ class SpinController extends Controller
         ]);
 
         $ip = $request->ip();
+        $fingerprint = $request->fingerprint;
 
         $exists = WhitelistEntry::where('ip', $ip)
-            ->where('fingerprint', $request->fingerprint)
+            ->where('fingerprint', $fingerprint)
             ->exists();
 
         if ($exists) {
             return Inertia::render('RamblerQuest', [
                 'submit' => [
                     'success' => false,
-                    'message' => 'You are already whitelisted.',
+                    'message' => 'You are already whitelisted!',
+                    'already_whitelisted' => true,  // ← This is the key flag
                 ],
             ]);
         }
 
         WhitelistEntry::create([
             'ip' => $ip,
-            'fingerprint' => $request->fingerprint,
+            'fingerprint' => $fingerprint,
             'wallet' => $request->wallet,
             'type' => $request->type,
         ]);
@@ -143,7 +147,39 @@ class SpinController extends Controller
             'submit' => [
                 'success' => true,
                 'message' => 'Wallet recorded successfully.',
+                'already_whitelisted' => false,
             ],
+        ]);
+    }
+
+        /**
+     * Check if user is already whitelisted (used on page load)
+     */
+    public function status(Request $request)
+    {
+        $request->validate([
+            'fingerprint' => 'required|string',
+        ]);
+
+        $ip = $request->ip();
+        $fingerprint = $request->fingerprint;
+
+        $entry = WhitelistEntry::where('ip', $ip)
+            ->where('fingerprint', $fingerprint)
+            ->first(['type', 'wallet']);
+
+        if ($entry) {
+            return Inertia::render('RamblerQuest', [
+                'already_whitelisted' => true,
+                'whitelist_type' => $entry->type,
+                'wallet' => substr($entry->wallet, 0, 6) . '...' . substr($entry->wallet, -4),
+            ]);
+        }
+
+        return Inertia::render('RamblerQuest', [
+            'already_whitelisted' => false,
+            'whitelist_type' => null,
+            'wallet' => null,
         ]);
     }
 }

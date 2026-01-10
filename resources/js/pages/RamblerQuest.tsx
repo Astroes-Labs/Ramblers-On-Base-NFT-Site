@@ -53,7 +53,7 @@ const formatRemainingTime = (seconds: number): string => {
     if (hours > 0) msg += `${hours} hour${hours !== 1 ? 's' : ''}`;
     if (hours > 0 && minutes > 0) msg += ' and ';
     if (minutes > 0) msg += `${minutes} minute${minutes !== 1 ? 's' : ''}`;
-    if (hours === 0 && minutes === 0) msg = 'Try again tomorrow'; // Fallback if <1 min
+    if (hours === 0 && minutes === 0) msg = 'Try again tomorrow';
     return msg;
 };
 
@@ -81,9 +81,7 @@ const WalletInputModal: React.FC<WalletInputModalProps> = ({
             <div className="mb-4 text-center">
                 <CheckCircle className="mx-auto mb-2 h-10 w-10 text-green-500" />
                 <h3 className="text-xl font-bold text-white">
-                    {prize === 'OG'
-                        ? 'OG Spot Secured'
-                        : 'You’re Whitelisted'}
+                    {prize === 'OG' ? 'OG Spot Secured' : 'You’re Whitelisted'}
                 </h3>
                 <p className="mt-1 text-sm text-gray-300">
                     Enter your wallet to confirm
@@ -97,9 +95,7 @@ const WalletInputModal: React.FC<WalletInputModalProps> = ({
                 className="w-full rounded-lg border border-purple-500/30 bg-gray-800 px-4 py-2 text-white focus:outline-none"
             />
 
-            {error && (
-                <p className="mt-2 text-sm text-red-500">{error}</p>
-            )}
+            {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
 
             <div className="mt-4 flex gap-3">
                 <button
@@ -131,8 +127,8 @@ const StatusPopup: React.FC<{
         popup.type === 'success'
             ? CheckCircle
             : popup.type === 'error'
-            ? XCircle
-            : AlertCircle;
+              ? XCircle
+              : AlertCircle;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
@@ -142,8 +138,8 @@ const StatusPopup: React.FC<{
                         popup.type === 'success'
                             ? 'text-green-500'
                             : popup.type === 'error'
-                            ? 'text-red-500'
-                            : 'text-yellow-500'
+                              ? 'text-red-500'
+                              : 'text-yellow-500'
                     }`}
                 />
                 <h3 className="mb-2 text-xl font-bold text-white">
@@ -164,7 +160,13 @@ const StatusPopup: React.FC<{
 /* ---------------- Page ---------------- */
 
 export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
-    const { spin, submit } = usePage().props as any;
+    const {
+        spin,
+        submit,
+        already_whitelisted = false,
+        whitelist_type = null,
+        wallet: whitelistedWallet = null,
+    } = usePage().props as any;
 
     const [rotation, setRotation] = useState(0);
     const [isSpinning, setIsSpinning] = useState(false);
@@ -178,17 +180,59 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
 
     const [wallet, setWallet] = useState('');
     const [walletError, setWalletError] = useState('');
-    const [pendingResult, setPendingResult] = useState<SpinResult | null>(
-        null,
-    );
+    const [pendingResult, setPendingResult] = useState<SpinResult | null>(null);
+
+    // Whitelist status state
+    const [isWhitelisted, setIsWhitelisted] = useState(already_whitelisted);
+    const [whitelistInfo, setWhitelistInfo] = useState({
+        type: whitelist_type,
+        wallet: whitelistedWallet,
+    });
+
+    /* ---------- Check whitelist status on page load ---------- */
+    useEffect(() => {
+        if (already_whitelisted) {
+            setIsWhitelisted(true);
+            setWhitelistInfo({ type: whitelist_type, wallet: whitelistedWallet });
+            return;
+        }
+
+        router.post(
+            '/spin/status',
+            {
+                fingerprint: getFingerprint(),
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                preserveUrl: true,
+                onSuccess: (page) => {
+                    const props = page.props as any;
+                    if (props.already_whitelisted) {
+                        setIsWhitelisted(true);
+                        setWhitelistInfo({
+                            type: props.whitelist_type,
+                            wallet: props.wallet,
+                        });
+
+                        setPopup({
+                            isOpen: true,
+                            type: 'success',
+                            title: 'Welcome Back!',
+                            message: `You're already on the ${props.whitelist_type || 'whitelist'}! See you on mint day 🎉`,
+                        });
+                    }
+                },
+            },
+        );
+    }, []); // Run only once on mount
 
     /* ---------- React to spin result ---------- */
-
     useEffect(() => {
         if (!spin) return;
 
         if (!spin.canSpin) {
-            const remainingSeconds = spin.remaining ?? 86400; // 24h fallback
+            const remainingSeconds = spin.remaining ?? 86400;
             setPopup({
                 isOpen: true,
                 type: 'error',
@@ -199,7 +243,6 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
             return;
         }
 
-        // Successful spin (canSpin true) - set local last spin time
         localStorage.setItem('rq_last_spin', Date.now().toString());
 
         if (spin.prize === 'NONE') {
@@ -213,19 +256,41 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
             return;
         }
 
-        // Won OG or WL
-        setPendingResult({
-            type: spin.prize,
-            message: '',
-        });
+        // Won OG or WL — but if already whitelisted, don't open modal
+        if (!isWhitelisted) {
+            setPendingResult({
+                type: spin.prize,
+                message: '',
+            });
+        } else {
+            setPopup({
+                isOpen: true,
+                type: 'success',
+                title: 'Already Secured!',
+                message: 'You’ve already claimed your spot. Enjoy your position!',
+            });
+        }
 
         setIsSpinning(false);
-    }, [spin]);
+    }, [spin, isWhitelisted]);
 
     /* ---------- React to submit result ---------- */
-
     useEffect(() => {
         if (!submit) return;
+
+        if (submit.already_whitelisted) {
+            setPendingResult(null);
+            setWallet('');
+            setWalletError('');
+
+            setPopup({
+                isOpen: true,
+                type: 'success',
+                title: 'Already Whitelisted!',
+                message: submit.message || 'You are already on the whitelist. Good luck on mint day!',
+            });
+            return;
+        }
 
         setPopup({
             isOpen: true,
@@ -237,23 +302,23 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
         if (submit.success) {
             setPendingResult(null);
             setWallet('');
+            // Update local state in case page doesn't reload
+            setIsWhitelisted(true);
         }
     }, [submit]);
 
     /* ---------- Actions ---------- */
-
     const handleSpin = () => {
         if (isSpinning) return;
 
         setIsSpinning(true);
         setRotation((r) => r + Math.random() * 360 + 1440);
 
-        // Local check first
         const lastSpinStr = localStorage.getItem('rq_last_spin');
         if (lastSpinStr) {
             const lastSpin = parseInt(lastSpinStr, 10);
             const secondsSinceLast = (Date.now() - lastSpin) / 1000;
-            if (secondsSinceLast < 86400) { // 24 hours
+            if (secondsSinceLast < 86400) {
                 const remainingSeconds = 86400 - secondsSinceLast;
                 setPopup({
                     isOpen: true,
@@ -266,7 +331,6 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
             }
         }
 
-        // Proceed to server check if local passes
         router.post(
             '/spin/check',
             {
@@ -316,41 +380,83 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
 
                 <div className="flex min-h-[calc(100vh-80px)] items-center justify-center p-4">
                     <div className="w-full max-w-md rounded-2xl border border-purple-500/20 bg-black/40 p-10 backdrop-blur">
-                        <h2 className="mb-8 text-center text-3xl font-bold text-white">
-                            Spin the Wheel
-                        </h2>
 
-                        <div className="mb-8 flex justify-center">
-                            <div
-                                onClick={handleSpin}
-                                className="relative h-64 w-64 cursor-pointer rounded-full bg-gradient-to-r from-purple-600 to-pink-600"
-                                style={{
-                                    transform: `rotate(${rotation}deg)`,
-                                    transition: isSpinning ? 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)' : 'none',
-                                }}
-                            >
-                                <div className="absolute inset-10 flex items-center justify-center rounded-full bg-black text-white text-2xl font-bold">
-                                    SPIN
-                                </div>
+                        {/* Whitelisted Success Banner */}
+                        {isWhitelisted && (
+                            <div className="mb-8 rounded-xl border border-green-500/50 bg-green-900/40 p-6 text-center backdrop-blur">
+                                <CheckCircle className="mx-auto mb-3 h-12 w-12 text-green-400" />
+                                <p className="text-xl font-bold text-green-300">
+                                    ✓ You're Already Whitelisted!
+                                </p>
+                                {whitelistInfo.type && (
+                                    <p className="mt-2 text-lg text-green-200">
+                                        Type:{' '}
+                                        <span className="font-bold">
+                                            {whitelistInfo.type === 'OG' ? 'OG Spot 🔥' : 'Whitelist'}
+                                        </span>
+                                    </p>
+                                )}
+                                {whitelistInfo.wallet && (
+                                    <p className="mt-1 text-sm text-green-400">
+                                        Wallet: {whitelistInfo.wallet}
+                                    </p>
+                                )}
+                                <p className="mt-4 text-sm text-green-300">
+                                    Good luck on mint day! 🎉
+                                </p>
                             </div>
-                        </div>
+                        )}
 
-                        <button
-                            onClick={handleSpin}
-                            disabled={isSpinning}
-                            className="w-full rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 py-3 text-white disabled:opacity-50"
-                        >
-                            {isSpinning ? 'Spinning...' : 'Click to Spin'}
-                        </button>
+                        {/* Normal Spin UI (hidden or dimmed if whitelisted?) — kept visible for fairness */}
+                        {!isWhitelisted && (
+                            <>
+                                <h2 className="mb-8 text-center text-3xl font-bold text-white">
+                                    Spin the Wheel
+                                </h2>
 
-                        <p className="mt-4 text-center text-sm text-purple-300">
-                            Spin once daily. OG spots are rare. WL still wins.
-                        </p>
+                                <div className="mb-8 flex justify-center">
+                                    <div
+                                        onClick={handleSpin}
+                                        className="relative h-64 w-64 cursor-pointer rounded-full bg-gradient-to-r from-purple-600 to-pink-600"
+                                        style={{
+                                            transform: `rotate(${rotation}deg)`,
+                                            transition: isSpinning
+                                                ? 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)'
+                                                : 'none',
+                                        }}
+                                    >
+                                        <div className="absolute inset-10 flex items-center justify-center rounded-full bg-black text-2xl font-bold text-white">
+                                            SPIN
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button
+                                    onClick={handleSpin}
+                                    disabled={isSpinning}
+                                    className="w-full rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 py-3 text-white disabled:opacity-50"
+                                >
+                                    {isSpinning ? 'Spinning...' : 'Click to Spin'}
+                                </button>
+
+                                <p className="mt-4 text-center text-sm text-purple-300">
+                                    Spin once daily. OG spots are rare. WL still wins.
+                                </p>
+                            </>
+                        )}
+
+                        {/* If whitelisted, show a softer message below banner */}
+                        {isWhitelisted && (
+                            <p className="mt-6 text-center text-sm text-purple-300">
+                                {/* You can still spin daily for fun, but your spot is already secured. */}
+                            </p>
+                        )}
                     </div>
                 </div>
             </div>
 
-            {pendingResult && (
+            {/* Only show wallet modal if NOT already whitelisted */}
+            {pendingResult && !isWhitelisted && (
                 <WalletInputModal
                     wallet={wallet}
                     setWallet={setWallet}
@@ -363,9 +469,7 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
 
             <StatusPopup
                 popup={popup}
-                onClose={() =>
-                    setPopup({ ...popup, isOpen: false })
-                }
+                onClose={() => setPopup({ ...popup, isOpen: false })}
             />
         </>
     );
