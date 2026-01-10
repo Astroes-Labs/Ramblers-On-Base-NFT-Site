@@ -4,7 +4,9 @@ import { AlertCircle, CheckCircle, XCircle } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 
 import StarrySpaceBackground from '@/components/effects/StarrySpaceBackground';
-import NavBar from '@/components/layout/NavBar';
+// import NavBar from '@/components/layout/NavBar';
+import TempNav from '@/components/layout/TempNav';
+
 
 /* ---------------- Types ---------------- */
 
@@ -372,11 +374,14 @@ export default function RamblerQuest({ canRegister }: RamblerQuestProps) {
 
     return (
         <>
-            <Head title="Rambler Quest" />
+            <Head title="Rambler Quest fff" />
             <StarrySpaceBackground />
 
             <div className="relative z-10 min-h-screen pt-16">
-                <NavBar canRegister={canRegister} />
+                {/*<NavBar canRegister={canRegister} /> */}
+                
+                <TempNav canRegister={canRegister} />
+
 
                 <div className="flex min-h-[calc(100vh-80px)] items-center justify-center p-4">
                     <div className="w-full max-w-md rounded-2xl border border-purple-500/20 bg-black/40 p-10 backdrop-blur">
