@@ -25,6 +25,16 @@ Route::get('/test', function () {
 
 
 //Start Apply for Whitelist Route
+Route::get('/apply-for-whitelist', function () {
+    return Inertia::render('RamblerQuest', [
+        'already_whitelisted' => false,  // Will be updated client-side via POST
+        'whitelist_type' => null,
+        'wallet' => null,
+    ]);
+})->name('rambler.quest');
+//Original Start Apply for Whitelist Route
+
+/*
 Route::get('/rambler-quest', function () {
     return Inertia::render('RamblerQuest', [
         'already_whitelisted' => false,  // Will be updated client-side via POST
@@ -32,6 +42,8 @@ Route::get('/rambler-quest', function () {
         'wallet' => null,
     ]);
 })->name('rambler.quest');
+
+*/
 
 // Add this new POST route for status check
 Route::post('/spin/status', [SpinController::class, 'status']);
